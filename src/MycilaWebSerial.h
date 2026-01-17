@@ -34,6 +34,7 @@
 
 typedef std::function<void(uint8_t* data, size_t len)> WSLMessageHandler;
 typedef std::function<void(const std::string& msg)> WSLStringMessageHandler;
+typedef std::function<void(size_t clientCount)> WSLClientCallback;
 
 class WebSerial : public Print {
   public:
@@ -41,6 +42,10 @@ class WebSerial : public Print {
     void setAuthentication(const char* username, const char* password);
     void onMessage(WSLMessageHandler recv);
     void onMessage(WSLStringMessageHandler recv);
+    
+    void onClientState(WSLClientCallback cb);
+    size_t clientCount() const;
+
     size_t write(uint8_t) override;
     size_t write(const uint8_t* buffer, size_t size) override;
 
@@ -66,7 +71,7 @@ class WebSerial : public Print {
     void send(AsyncWebSocketMessageBuffer* buffer) {
       if (!_ws || !buffer)
         return;
-      _ws->cleanupClients(WSL_MAX_WS_CLIENTS);
+      // _ws->cleanupClients(WSL_MAX_WS_CLIENTS);
       if (_ws->count())
         _ws->textAll(buffer);
     }
@@ -77,6 +82,7 @@ class WebSerial : public Print {
     AsyncWebSocket* _ws;
     WSLMessageHandler _recv = nullptr;
     WSLStringMessageHandler _recvString = nullptr;
+    WSLClientCallback _clientCallback = nullptr;
     bool _authenticate = false;
     std::string _username;
     std::string _password;

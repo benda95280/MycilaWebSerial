@@ -43,6 +43,11 @@ void WebSerial::begin(AsyncWebServer* server, const char* url) {
   _ws->onEvent([&](__unused AsyncWebSocket* server, AsyncWebSocketClient* client, AwsEventType type, __unused void* arg, uint8_t* data, __unused size_t len) -> void {
     if (type == WS_EVT_CONNECT) {
       client->setCloseClientOnQueueFull(false);
+      if (_clientCallback) _clientCallback(_ws->count());
+      return;
+    }
+    if (type == WS_EVT_DISCONNECT) {
+      if (_clientCallback) _clientCallback(_ws->count());
       return;
     }
     if (type == WS_EVT_DATA) {
@@ -76,6 +81,15 @@ void WebSerial::onMessage(WSLStringMessageHandler callback) {
       _recvString(msg);
     }
   };
+}
+
+void WebSerial::onClientState(WSLClientCallback cb) {
+  _clientCallback = cb;
+}
+
+size_t WebSerial::clientCount() const {
+  if (!_ws) return 0;
+  return _ws->count();
 }
 
 size_t WebSerial::write(uint8_t m) {
