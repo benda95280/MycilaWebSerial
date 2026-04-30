@@ -228,7 +228,7 @@
                     </svg>
                 </button>
             </div>
-            <textarea class="w-full rounded" title="record" id="record" cols="30" rows="40" disabled></textarea>
+            <div class="pannel w-full rounded shadow" id="record" style="height: 40em; overflow-y: auto; background-color: #fff; text-align: left; font-family: monospace; white-space: pre-wrap; padding: 0.5rem; border: 1px solid #ccc; color: black;"></div>
             <div class="flex w-full grid gap-2" id="terminal">
                 <input type="text" name="cmd" id="command-text" class="grow rounded" /><button
                     class="grid justify-items-end rounded shadow" id="command-button">
@@ -411,7 +411,7 @@
     }
 
     function terminalWrite(raw) {
-        let message = raw;
+        let message = raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
         if (enableTimestamp) {
             let now = new Date();
             message = "[" + now.toLocaleTimeString() + "] " + message;
@@ -419,14 +419,18 @@
         if (!message.endsWith("\n")) {
             message += "\n";
         }
-        textArea.value += message;
+        
+        // Format [DEBUG: lines
+        message = message.replace(/^(\[DEBUG:.*)$/gm, '<span style="font-size: 0.8em; color: #aaaaaa;">$1</span>');
+        
+        textArea.innerHTML += message;
         if (!enableFlowLock) {
             textArea.scrollTop = textArea.scrollHeight;
         }
     }
 
     function terminalClean() {
-        textArea.value = "";
+        textArea.innerHTML = "";
         textArea.scrollTop = textArea.scrollHeight;
     }
 

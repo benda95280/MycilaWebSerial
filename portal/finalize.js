@@ -33,15 +33,15 @@ function addLineBreaks(buffer) {
     const indexHtmlMinify = await minify(indexHtml, {
         collapseWhitespace: true,
         removeComments: true,
-        removeAttributeQuotes: true,
+        removeAttributeQuotes: false,
         removeRedundantAttributes: true,
         removeScriptTypeAttributes: true,
         removeStyleLinkTypeAttributes: true,
         useShortDoctype: true,
         minifyCSS: true,
         minifyJS: true,
-        sortAttributes: true, // 不会改变生成的html长度 但会优化压缩后体积
-        sortClassName: true, // 不会改变生成的html长度 但会优化压缩后体积
+        sortAttributes: false,
+        sortClassName: false,
     });
     console.log(`[finalize.js] Minified index.html | Original Size: ${(indexHtml.length / 1024).toFixed(2) }KB | Minified Size: ${(indexHtmlMinify.length / 1024).toFixed(2) }KB`);
 
