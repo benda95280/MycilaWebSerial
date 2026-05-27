@@ -53,13 +53,12 @@ void WebSerial::begin(AsyncWebServer* server, const char* url) {
     if (type == WS_EVT_DATA) {
       AwsFrameInfo* info = (AwsFrameInfo*)arg;
       if (info->final && info->index == 0 && info->len == len) {
-        if (info->opcode == WS_TEXT) {
-          data[len] = 0;
-        }
-        if (strcmp((char*)data, "ping") == 0)
+        // Removed the dangerous data[len] = 0; mutation
+        if (info->opcode == WS_TEXT && len == 4 && memcmp(data, "ping", 4) == 0) {
           client->text("pong");
-        else if (_recv)
+        } else if (_recv) {
           _recv(data, len);
+        }
       }
     }
   });
@@ -77,7 +76,7 @@ void WebSerial::onMessage(WSLStringMessageHandler callback) {
     if (data && len) {
       std::string msg;
       msg.reserve(len);
-      msg.append((char*)data);
+      msg.append((char*)data, len);
       _recvString(msg);
     }
   };
@@ -118,9 +117,9 @@ size_t WebSerial::write(const uint8_t* buffer, size_t size) {
 
   // No buffer, send directly (i.e. use case for log streaming)
   if (!_initialBufferCapacity) {
-    size = buffer[size - 1] == '\n' ? size - 1 : size;
-    _send(buffer, size);
-    return size;
+    size_t sendSize = (buffer[size - 1] == '\n') ? size - 1 : size;
+    _send(buffer, sendSize);
+    return size; // MUST return the original exact requested size to satisfy the Print API
   }
 
   // fill the buffer while sending data for each EOL
@@ -136,6 +135,9 @@ size_t WebSerial::write(const uint8_t* buffer, size_t size) {
     end++;
   }
   if (end > start) {
+    if (_initialBufferCapacity && (_buffer.length() + (end - start)) > _initialBufferCapacity * 4) {
+      _send(reinterpret_cast<const uint8_t*>(_buffer.c_str()), _buffer.length());
+    }
     _buffer.append(reinterpret_cast<const char*>(buffer + start), end - start);
   }
   return size;
