@@ -9,23 +9,23 @@
     <style type="text/css">
         #status-indicator {
             position: fixed;
-            top: 1rem;
-            left: 1rem;
-            width: 15px;
-            height: 15px;
+            top: 0.65rem;
+            left: 0.75rem;
+            width: 14px;
+            height: 14px;
             border-radius: 50%;
             z-index: 1000;
-            box-shadow: 0 0 5px rgba(0,0,0,0.3);
+            box-shadow: 0 0 5px rgba(0, 0, 0, 0.3);
         }
 
         #reconnection-info {
             position: fixed;
-            top: calc(1rem + 15px + 5px); /* Below indicator + its height + some margin */
-            left: 1rem;
-            font-size: 0.8em;
+            top: 0.6rem;
+            left: 2.1rem;
+            font-size: 0.78em;
             color: #666;
             z-index: 1000;
-            display: none; /* Hidden by default */
+            display: none;
         }
 
         .status-red {
@@ -36,26 +36,14 @@
             background-color: #4CAF50;
         }
 
-        div {
-            display: block;
-        }
-
-        a {
-            margin: 0.4rem;
-            text-decoration: none;
-        }
-
         *,
         ::after,
         ::before {
-            -webkit-box-sizing: inherit;
-            box-sizing: inherit;
+            -webkit-box-sizing: border-box;
+            box-sizing: border-box;
         }
 
-        p {
-            margin: 0 0 1rem;
-        }
-
+        html,
         body {
             overscroll-behavior: none;
             height: 100%;
@@ -64,14 +52,16 @@
             padding: 0;
             font-family: -apple-system, system-ui, BlinkMacSystemFont, "Segoe UI",
                 Roboto, "Helvetica Neue", sans-serif;
+            background-color: #f8f9fa;
+        }
+
+        a {
+            margin: 0;
+            text-decoration: none;
         }
 
         .text-center {
             text-align: center;
-        }
-
-        .gray {
-            color: #667189;
         }
 
         .shadow {
@@ -82,14 +72,6 @@
             width: 100%;
         }
 
-        .grid {
-            display: grid;
-        }
-
-        .gap-2 {
-            gap: 0.5rem;
-        }
-
         .flex {
             display: flex;
         }
@@ -98,206 +80,626 @@
             flex-grow: 1;
         }
 
-        .justify-items-end {
-            justify-items: end;
-        }
-
         .rounded {
-            border-radius: 0.5rem;
-        }
-
-        .section {
-            box-sizing: border-box;
-            background-color: #f8f9fa;
+            border-radius: 0.45rem;
         }
 
         .main {
             display: flex;
             flex-direction: column;
-            justify-content: flex-start;
             align-items: center;
             height: 100dvh;
+            padding: 0.35rem 0.5rem 0.5rem;
+            gap: 0.3rem;
+            overflow: hidden;
         }
 
-        .main .pannel {
+        #title {
+            margin: 0.15rem 0 0.1rem;
+            font-size: 1.35rem;
+            line-height: 1.2;
+            flex: 0 0 auto;
+        }
+
+        #logo {
+            max-height: 36px;
+            flex: 0 0 auto;
+        }
+
+        .console-panel {
             position: relative;
-            border: #fff;
-            border-style: solid;
-            border-width: 0.5rem;
-            border-radius: 1rem;
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+            padding: 0.45rem;
+            gap: 0.35rem;
+            border-radius: 0.85rem;
             background-color: #fff;
-            width: calc(100% - 1rem);
             font-size: medium;
-            margin-top: 2.5rem;
         }
 
-        .pannel button {
+        #panes-container {
+            display: flex;
+            flex-direction: column;
+            flex: 1 1 auto;
+            min-height: 0;
+            width: 100%;
+        }
+
+        .pane-wrap {
+            position: relative;
+            min-height: 5rem;
+            width: 100%;
+            overflow: hidden;
+        }
+
+        #record-wrap {
+            min-height: 6rem;
+            flex: 7 1 0;
+        }
+
+        #debug-wrap {
+            min-height: 4.5rem;
+            flex: 3 1 0;
+        }
+
+        .log-pane {
+            width: 100%;
+            height: 100%;
+            overflow-y: auto;
+            overflow-x: hidden;
+            overscroll-behavior: none;
+            background-color: #fff;
+            text-align: left;
+            font-family: monospace;
+            font-size: 0.88em;
+            line-height: 1.28;
+            white-space: pre-wrap;
+            word-break: break-word;
+            padding: 0.4rem 0.55rem;
+            padding-right: 0.55rem;
+            border: 1px solid #ccc;
+            color: #111;
+        }
+
+        #debug-record {
+            background-color: #fbfcfd;
+            font-size: 0.78em;
+            color: #555e6a;
+        }
+
+        .log-line {
+            margin: 0;
+            min-height: 1.28em;
+        }
+
+        .log-line-debug {
+            color: #667189;
+        }
+
+        .log-line-system {
+            color: #0b57d0;
+        }
+
+        .pane-controls {
+            position: absolute;
+            top: 0.3rem;
+            right: 1.15rem;
+            display: flex;
+            gap: 0.25rem;
+            z-index: 10;
+            opacity: 0.88;
+        }
+
+        .pane-controls:hover {
+            opacity: 1;
+        }
+
+        .pane-controls button {
             cursor: pointer;
-            padding: 8px 10px 8px;
-            font-size: medium;
-            outline-style: none;
-            border: 0px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 5px 7px;
+            font-size: 0.85rem;
+            line-height: 1;
+            outline: none;
+            border: 0;
+            color: #fff;
+            background-color: #5a6169;
+        }
+
+        .pane-controls button.active {
+            background-color: #0067f4;
+        }
+
+        #pane-resizer {
+            flex: 0 0 8px;
+            width: 100%;
+            cursor: row-resize;
+            touch-action: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            user-select: none;
+        }
+
+        #pane-resizer::before {
+            content: "";
+            width: 44px;
+            height: 3px;
+            border-radius: 2px;
+            background-color: #cbd5e1;
+            transition: background-color 0.15s;
+        }
+
+        #pane-resizer:hover::before,
+        #pane-resizer.dragging::before {
+            background-color: #0067f4;
+        }
+
+        #suggestions {
+            display: none;
+            flex: 0 0 auto;
+            flex-wrap: wrap;
+            gap: 0.3rem;
+            max-height: 4.5rem;
+            overflow-y: auto;
+            padding: 0.25rem 0.35rem;
+            background-color: #f1f5f9;
+            border: 1px solid #cbd5e1;
+            border-radius: 0.4rem;
+            text-align: left;
+        }
+
+        .suggestion-item {
+            cursor: pointer;
+            font-family: monospace;
+            font-size: 0.82em;
+            padding: 0.15rem 0.45rem;
+            border-radius: 0.3rem;
+            border: 1px solid #cbd5e1;
+            background-color: #fff;
+            color: #1e293b;
+        }
+
+        .suggestion-item.selected {
+            background-color: #0067f4;
+            border-color: #0067f4;
+            color: #fff;
+        }
+
+        #terminal {
+            display: flex;
+            flex: 0 0 auto;
+            align-items: stretch;
+            gap: 0.45rem;
+            width: 100%;
+        }
+
+        #command-text {
+            flex: 1 1 auto;
+            min-width: 0;
+            padding: 0.45rem 0.65rem;
+            font-family: monospace;
+            font-size: 0.95em;
+            border: 1px solid #ced4da;
+            background-color: #fff;
+            color: #111;
+            outline: none;
+        }
+
+        #command-text:focus {
+            border-color: #0067f4;
+        }
+
+        #command-text:disabled {
+            background-color: #e9ecef;
+            color: #6c757d;
+            border-color: #ced4da;
+            cursor: not-allowed;
+        }
+
+        #command-button {
+            flex: 0 0 auto;
+            cursor: pointer;
+            padding: 0.45rem 0.9rem;
+            font-size: 0.92em;
+            font-weight: 600;
+            outline: none;
+            border: 0;
             color: #fff;
             background-color: #0067f4;
         }
 
-        .pannel button:disabled {
+        #command-button:disabled {
             background-color: #5a6169;
+            cursor: not-allowed;
         }
 
-        .pannel #record {
-            min-height: 3.25rem;
-            padding: 0.5rem;
-            resize: vertical;
-            overscroll-behavior: none;
-        }
+        @media (max-height: 520px) {
+            #record-wrap {
+                min-height: 4rem;
+            }
 
-        #control-button {
-            position: absolute;
-            top: 0.5rem;
-            right: 0.5rem;
-        }
+            #debug-wrap {
+                min-height: 3.25rem;
+            }
 
-        #control-button button {
-            background-color: #5a6169;
-        }
-
-        .alert span {
-            user-select: none;
-            background: #ffe14d;
-            padding: 2px 10px;
-            display: block;
-            color: black;
-        }
-
-        .footer {
-            padding: 1rem 0.5rem;
-            background-color: white;
-        }
-
-        .copyright {
-            padding-bottom: 1rem;
-        }
-
-        .float-left {
-            float: left;
-        }
-
-        .float-right {
-            float: right;
+            #title {
+                font-size: 1.1rem;
+            }
         }
     </style>
 </head>
 
 <body>
-    <div id="status-indicator"></div>
+    <div id="status-indicator" class="status-red"></div>
     <div id="reconnection-info"></div>
-    <div class="section main text-center">
+    <div class="main text-center">
         <h1 id="title" style="display: none;">Web Console</h1>
         <a href="/">
             <img id="logo" src="/logo" onerror="removeLogo();" />
         </a>
 
-        <div class="pannel shadow grid gap-2">
-            <div id="control-button">
-                <button class="rounded shadow" onclick="terminalClean()">
-                    <svg viewBox="64 64 896 896" focusable="false" data-icon="delete" width="1em" height="1em"
-                        fill="currentColor" aria-hidden="true">
-                        <path
-                            d="M864 256H736v-80c0-35.3-28.7-64-64-64H352c-35.3 0-64 28.7-64 64v80H160c-17.7 0-32 14.3-32 32v32c0 4.4 3.6 8 8 8h60.4l24.7 523c1.6 34.1 29.8 61 63.9 61h454c34.2 0 62.3-26.8 63.9-61l24.7-523H888c4.4 0 8-3.6 8-8v-32c0-17.7-14.3-32-32-32zm-200 0H360v-72h304v72z">
-                        </path>
-                    </svg>
-                </button>
-                <button class="rounded shadow" onclick="enableFlowLock=!enableFlowLock">
-                    <svg viewBox="64 64 896 896" focusable="false" data-icon="lock" width="1em" height="1em"
-                        fill="currentColor" aria-hidden="true">
-                        <path
-                            d="M832 464h-68V240c0-70.7-57.3-128-128-128H388c-70.7 0-128 57.3-128 128v224h-68c-17.7 0-32 14.3-32 32v384c0 17.7 14.3 32 32 32h640c17.7 0 32-14.3 32-32V496c0-17.7-14.3-32-32-32zM332 240c0-30.9 25.1-56 56-56h248c30.9 0 56 25.1 56 56v224H332V240zm460 600H232V536h560v304zM484 701v53c0 4.4 3.6 8 8 8h40c4.4 0 8-3.6 8-8v-53a48.01 48.01 0 10-56 0z">
-                        </path>
-                    </svg>
-                </button>
-                <button class="rounded shadow" onclick="enableTimestamp=!enableTimestamp">
-                    <svg viewBox="64 64 896 896" focusable="false" data-icon="clock-circle" width="1em" height="1em"
-                        fill="currentColor" aria-hidden="true">
-                        <path
-                            d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z">
-                        </path>
-                        <path
-                            d="M686.7 638.6L544.1 535.5V288c0-4.4-3.6-8-8-8H488c-4.4 0-8 3.6-8 8v275.4c0 2.6 1.2 5 3.3 6.5l165.4 120.6c3.6 2.6 8.6 1.8 11.2-1.7l28.6-39c2.6-3.7 1.8-8.7-1.8-11.2z">
-                        </path>
-                    </svg>
-                </button>
+        <div class="console-panel shadow">
+            <div id="panes-container">
+                <div id="record-wrap" class="pane-wrap">
+                    <div class="pane-controls">
+                        <button id="btn-clear" class="rounded shadow" title="Clear console" onclick="terminalClean()">
+                            <svg viewBox="64 64 896 896" focusable="false" width="1em" height="1em" fill="currentColor" aria-hidden="true">
+                                <path d="M864 256H736v-80c0-35.3-28.7-64-64-64H352c-35.3 0-64 28.7-64 64v80H160c-17.7 0-32 14.3-32 32v32c0 4.4 3.6 8 8 8h60.4l24.7 523c1.6 34.1 29.8 61 63.9 61h454c34.2 0 62.3-26.8 63.9-61l24.7-523H888c4.4 0 8-3.6 8-8v-32c0-17.7-14.3-32-32-32zm-200 0H360v-72h304v72z"></path>
+                            </svg>
+                        </button>
+                        <button id="btn-lock" class="rounded shadow" title="Lock auto-scroll" onclick="toggleMainFlowLock()">
+                            <svg viewBox="64 64 896 896" focusable="false" width="1em" height="1em" fill="currentColor" aria-hidden="true">
+                                <path d="M832 464h-68V240c0-70.7-57.3-128-128-128H388c-70.7 0-128 57.3-128 128v224h-68c-17.7 0-32 14.3-32 32v384c0 17.7 14.3 32 32 32h640c17.7 0 32-14.3 32-32V496c0-17.7-14.3-32-32-32zM332 240c0-30.9 25.1-56 56-56h248c30.9 0 56 25.1 56 56v224H332V240zm460 600H232V536h560v304zM484 701v53c0 4.4 3.6 8 8 8h40c4.4 0 8-3.6 8-8v-53a48.01 48.01 0 10-56 0z"></path>
+                            </svg>
+                        </button>
+                        <button id="btn-timestamp" class="rounded shadow" title="Toggle timestamps" onclick="toggleTimestamp()">
+                            <svg viewBox="64 64 896 896" focusable="false" width="1em" height="1em" fill="currentColor" aria-hidden="true">
+                                <path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"></path>
+                                <path d="M686.7 638.6L544.1 535.5V288c0-4.4-3.6-8-8-8H488c-4.4 0-8 3.6-8 8v275.4c0 2.6 1.2 5 3.3 6.5l165.4 120.6c3.6 2.6 8.6 1.8 11.2-1.7l28.6-39c2.6-3.7 1.8-8.7-1.8-11.2z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div id="record" class="log-pane rounded"></div>
+                </div>
+
+                <div id="pane-resizer" title="Drag to resize panels"></div>
+
+                <div id="debug-wrap" class="pane-wrap">
+                    <div class="pane-controls">
+                        <button id="btn-debug-clear" class="rounded shadow" title="Clear debug logs" onclick="debugClean()">
+                            <svg viewBox="64 64 896 896" focusable="false" width="1em" height="1em" fill="currentColor" aria-hidden="true">
+                                <path d="M864 256H736v-80c0-35.3-28.7-64-64-64H352c-35.3 0-64 28.7-64 64v80H160c-17.7 0-32 14.3-32 32v32c0 4.4 3.6 8 8 8h60.4l24.7 523c1.6 34.1 29.8 61 63.9 61h454c34.2 0 62.3-26.8 63.9-61l24.7-523H888c4.4 0 8-3.6 8-8v-32c0-17.7-14.3-32-32-32zm-200 0H360v-72h304v72z"></path>
+                            </svg>
+                        </button>
+                        <button id="btn-debug-lock" class="rounded shadow" title="Lock debug auto-scroll" onclick="toggleDebugFlowLock()">
+                            <svg viewBox="64 64 896 896" focusable="false" width="1em" height="1em" fill="currentColor" aria-hidden="true">
+                                <path d="M832 464h-68V240c0-70.7-57.3-128-128-128H388c-70.7 0-128 57.3-128 128v224h-68c-17.7 0-32 14.3-32 32v384c0 17.7 14.3 32 32 32h640c17.7 0 32-14.3 32-32V496c0-17.7-14.3-32-32-32zM332 240c0-30.9 25.1-56 56-56h248c30.9 0 56 25.1 56 56v224H332V240zm460 600H232V536h560v304zM484 701v53c0 4.4 3.6 8 8 8h40c4.4 0 8-3.6 8-8v-53a48.01 48.01 0 10-56 0z"></path>
+                            </svg>
+                        </button>
+                    </div>
+                    <div id="debug-record" class="log-pane rounded"></div>
+                </div>
             </div>
-            <div class="pannel w-full rounded shadow" id="record" style="height: 40em; overflow-y: auto; background-color: #fff; text-align: left; font-family: monospace; white-space: pre-wrap; padding: 0.5rem; border: 1px solid #ccc; color: black;"></div>
-            <div class="flex w-full grid gap-2" id="terminal">
-                <input type="text" name="cmd" id="command-text" class="grow rounded" /><button
-                    class="grid justify-items-end rounded shadow" id="command-button">
-                    SEND
-                </button>
+
+            <div id="suggestions"></div>
+
+            <div id="terminal">
+                <input type="text" name="cmd" id="command-text" class="grow rounded" autocomplete="off" spellcheck="false" placeholder="Disconnected..." disabled />
+                <button class="rounded shadow" id="command-button" disabled>SEND</button>
             </div>
         </div>
-        <h1 />
     </div>
 </body>
 <script>
-    let gateway = `ws://${window.location.host + window.location.pathname}ws`;
-    let websocket;
-    let textArea = document.getElementById("record");
-    let enableFlowLock = false;
-    let enableTimestamp = false;
-    let pingTimeout;
-    let connectTimeout;
-    let commandHistory = [];
-    let commandHistoryIdx = 0;
+    const basePath = window.location.pathname.replace(/\/+$/, "");
+    const gateway = `ws://${window.location.host}${basePath}/ws`;
+    const commandsUrl = `${basePath}/commands`;
+    const MAX_MAIN_LINES = 500;
+    const MAX_DEBUG_LINES = 600;
+    const SPLIT_STORAGE_KEY = "webserial_split_ratio";
 
+    let websocket;
+    let mainPane;
+    let debugPane;
+    let recordWrap;
+    let debugWrap;
+    let panesContainer;
+    let resizerEl;
+    let commandInput;
+    let commandButton;
+    let suggestionsEl;
     let statusIndicatorEl;
     let reconnectionInfoEl;
+
+    let enableFlowLock = false;
+    let enableDebugFlowLock = false;
+    let enableTimestamp = false;
+
+    let pingTimeout;
+    let connectTimeout;
+    let flushPendingTimer = null;
+    let pendingLine = "";
+
+    let commandHistory = [];
+    let commandHistoryIdx = 0;
+    let availableCommands = [];
+    let commandsLoaded = false;
+    let activeMatches = [];
+    let activeMatchIdx = -1;
+
     let reconnectionAttempts = 0;
-    let isCurrentlyConnected = false; // Tracks if we are logically connected
+    let isCurrentlyConnected = false;
+    let splitRatio = 0.7;
 
     function removeLogo() {
-        document.getElementById("logo").remove();
+        const logo = document.getElementById("logo");
+        if (logo) {
+            const parent = logo.parentNode;
+            if (parent && parent.tagName === "A") {
+                parent.remove();
+            } else {
+                logo.remove();
+            }
+        }
         document.getElementById("title").style.display = "block";
+    }
+
+    function toggleMainFlowLock() {
+        enableFlowLock = !enableFlowLock;
+        document.getElementById("btn-lock").classList.toggle("active", enableFlowLock);
+        if (!enableFlowLock) {
+            mainPane.scrollTop = mainPane.scrollHeight;
+        }
+    }
+
+    function toggleDebugFlowLock() {
+        enableDebugFlowLock = !enableDebugFlowLock;
+        document.getElementById("btn-debug-lock").classList.toggle("active", enableDebugFlowLock);
+        if (!enableDebugFlowLock) {
+            debugPane.scrollTop = debugPane.scrollHeight;
+        }
+    }
+
+    function toggleTimestamp() {
+        enableTimestamp = !enableTimestamp;
+        document.getElementById("btn-timestamp").classList.toggle("active", enableTimestamp);
     }
 
     function updateVisuals(state) {
         switch (state) {
-            case 'connected':
-                statusIndicatorEl.className = 'status-green';
-                document.getElementById("command-button").disabled = false;
-                document.getElementById("command-text").disabled = false;
-                reconnectionInfoEl.style.display = 'none';
-                reconnectionAttempts = 0; // Reset on successful connection
+            case "connected":
+                statusIndicatorEl.className = "status-green";
+                commandButton.disabled = false;
+                commandInput.disabled = false;
+                commandInput.placeholder = availableCommands.length > 0
+                    ? "Enter command (Tab to autocomplete)..."
+                    : "Enter command...";
+                reconnectionInfoEl.style.display = "none";
+                reconnectionAttempts = 0;
                 break;
-            case 'disconnected': // Covers connecting, disconnected, error visually
-            case 'connecting':
-            case 'error':
-                statusIndicatorEl.className = 'status-red';
-                document.getElementById("command-button").disabled = true;
-                document.getElementById("command-text").disabled = true;
+            case "disconnected":
+            case "connecting":
+            case "error":
+                statusIndicatorEl.className = "status-red";
+                commandButton.disabled = true;
+                commandInput.disabled = true;
+                commandInput.placeholder = "Disconnected...";
+                hideSuggestions();
                 if (reconnectionAttempts > 0) {
                     reconnectionInfoEl.textContent = `Reconnection attempt: ${reconnectionAttempts}`;
-                    reconnectionInfoEl.style.display = 'block';
+                    reconnectionInfoEl.style.display = "block";
                 } else {
-                     reconnectionInfoEl.style.display = 'none';
+                    reconnectionInfoEl.style.display = "none";
                 }
                 break;
         }
     }
 
     function initWebPage() {
+        mainPane = document.getElementById("record");
+        debugPane = document.getElementById("debug-record");
+        recordWrap = document.getElementById("record-wrap");
+        debugWrap = document.getElementById("debug-wrap");
+        panesContainer = document.getElementById("panes-container");
+        resizerEl = document.getElementById("pane-resizer");
+        commandInput = document.getElementById("command-text");
+        commandButton = document.getElementById("command-button");
+        suggestionsEl = document.getElementById("suggestions");
         statusIndicatorEl = document.getElementById("status-indicator");
         reconnectionInfoEl = document.getElementById("reconnection-info");
+
+        initResizer();
         initCommandHistory();
-        initWebSocket();
         initButton();
         trapKeyPress();
+        initWebSocket();
+    }
+
+    function getMinHeightPx(el) {
+        return parseFloat(window.getComputedStyle(el).minHeight) || 64;
+    }
+
+    function applySplitRatio(ratio) {
+        const resizerH = resizerEl.offsetHeight || 8;
+        const availH = panesContainer.clientHeight - resizerH;
+        if (availH <= 0) {
+            recordWrap.style.flex = `${ratio} 1 0`;
+            debugWrap.style.flex = `${1 - ratio} 1 0`;
+            return;
+        }
+        const minTop = getMinHeightPx(recordWrap);
+        const minDebug = getMinHeightPx(debugWrap);
+        const maxTop = Math.max(minTop, availH - minDebug);
+        const topH = Math.min(Math.max(ratio * availH, minTop), maxTop);
+        const clampedRatio = topH / availH;
+        splitRatio = clampedRatio;
+        recordWrap.style.flex = `${clampedRatio} 1 0`;
+        debugWrap.style.flex = `${1 - clampedRatio} 1 0`;
+    }
+
+    function initResizer() {
+        const saved = parseFloat(localStorage.getItem(SPLIT_STORAGE_KEY));
+        if (!isNaN(saved) && saved > 0.05 && saved < 0.95) {
+            splitRatio = saved;
+        }
+        applySplitRatio(splitRatio);
+
+        let dragging = false;
+
+        resizerEl.addEventListener("pointerdown", (e) => {
+            dragging = true;
+            resizerEl.classList.add("dragging");
+            if (resizerEl.setPointerCapture) {
+                resizerEl.setPointerCapture(e.pointerId);
+            }
+            e.preventDefault();
+        });
+
+        resizerEl.addEventListener("pointermove", (e) => {
+            if (!dragging) return;
+            const rect = panesContainer.getBoundingClientRect();
+            const resizerH = resizerEl.offsetHeight || 8;
+            const availH = rect.height - resizerH;
+            if (availH <= 0) return;
+            const relY = e.clientY - rect.top - (resizerH / 2);
+            applySplitRatio(relY / availH);
+        });
+
+        function stopDrag() {
+            if (!dragging) return;
+            dragging = false;
+            resizerEl.classList.remove("dragging");
+            try {
+                localStorage.setItem(SPLIT_STORAGE_KEY, splitRatio.toFixed(4));
+            } catch (err) {
+                // ignore storage errors
+            }
+        }
+
+        resizerEl.addEventListener("pointerup", stopDrag);
+        resizerEl.addEventListener("pointercancel", stopDrag);
+        window.addEventListener("resize", () => applySplitRatio(splitRatio));
     }
 
     function initCommandHistory() {
-        const json = localStorage.history;
-        commandHistory = json ? JSON.parse(json) : [];
+        try {
+            const json = localStorage.getItem("history");
+            commandHistory = json ? JSON.parse(json) : [];
+        } catch (err) {
+            commandHistory = [];
+        }
         commandHistoryIdx = commandHistory.length;
+    }
+
+    function loadCommandSuggestions() {
+        if (commandsLoaded) return;
+        fetch(commandsUrl)
+            .then((res) => (res.ok ? res.json() : []))
+            .then((list) => {
+                if (Array.isArray(list)) {
+                    availableCommands = list.filter((c) => typeof c === "string").sort();
+                    commandsLoaded = true;
+                    if (isCurrentlyConnected && availableCommands.length > 0) {
+                        commandInput.placeholder = "Enter command (Tab to autocomplete)...";
+                    }
+                }
+            })
+            .catch(() => {
+                // Optional endpoint: ignore if firmware does not provide /commands
+            });
+    }
+
+    function hideSuggestions() {
+        activeMatches = [];
+        activeMatchIdx = -1;
+        suggestionsEl.style.display = "none";
+        suggestionsEl.innerHTML = "";
+    }
+
+    function renderSuggestions(matches, selectedIdx) {
+        suggestionsEl.innerHTML = "";
+        if (!matches || matches.length === 0) {
+            suggestionsEl.style.display = "none";
+            return;
+        }
+        const frag = document.createDocumentFragment();
+        for (let i = 0; i < matches.length; i++) {
+            const pill = document.createElement("span");
+            pill.className = i === selectedIdx ? "suggestion-item selected" : "suggestion-item";
+            pill.textContent = matches[i];
+            pill.addEventListener("mousedown", (e) => {
+                e.preventDefault();
+                commandInput.value = matches[i] + " ";
+                hideSuggestions();
+                commandInput.focus();
+            });
+            frag.appendChild(pill);
+        }
+        suggestionsEl.appendChild(frag);
+        suggestionsEl.style.display = "flex";
+    }
+
+    function longestCommonPrefix(list) {
+        if (list.length === 0) return "";
+        let prefix = list[0];
+        for (let i = 1; i < list.length; i++) {
+            while (list[i].toLowerCase().indexOf(prefix.toLowerCase()) !== 0) {
+                prefix = prefix.slice(0, -1);
+                if (!prefix) return "";
+            }
+        }
+        return prefix;
+    }
+
+    function handleTabAutocomplete(reverse) {
+        if (availableCommands.length === 0) return;
+
+        // If already cycling an active suggestion list, step through it
+        if (activeMatches.length > 1) {
+            activeMatchIdx = reverse
+                ? (activeMatchIdx - 1 + activeMatches.length) % activeMatches.length
+                : (activeMatchIdx + 1) % activeMatches.length;
+            commandInput.value = activeMatches[activeMatchIdx];
+            renderSuggestions(activeMatches, activeMatchIdx);
+            return;
+        }
+
+        const raw = commandInput.value.trimStart();
+        // Autocomplete applies to the command token (before first space)
+        if (raw.indexOf(" ") !== -1) {
+            hideSuggestions();
+            return;
+        }
+        const needle = raw.toLowerCase();
+        const matches = availableCommands.filter((cmd) => cmd.toLowerCase().indexOf(needle) === 0);
+        if (matches.length === 0) {
+            hideSuggestions();
+            return;
+        }
+        if (matches.length === 1) {
+            commandInput.value = matches[0] + " ";
+            hideSuggestions();
+            return;
+        }
+
+        const lcp = longestCommonPrefix(matches);
+        if (lcp.length > raw.length) {
+            commandInput.value = lcp;
+            activeMatches = matches;
+            activeMatchIdx = -1;
+            renderSuggestions(matches, -1);
+        } else {
+            activeMatches = matches;
+            activeMatchIdx = reverse ? matches.length - 1 : 0;
+            commandInput.value = matches[activeMatchIdx];
+            renderSuggestions(matches, activeMatchIdx);
+        }
     }
 
     function initWebSocket() {
@@ -305,10 +707,10 @@
         clearTimeout(pingTimeout);
         pingTimeout = false;
 
-        if (!isCurrentlyConnected) { // Only increment if we are truly disconnected and retrying
+        if (!isCurrentlyConnected) {
             reconnectionAttempts++;
         }
-        updateVisuals('connecting'); // Show red, update attempt counter if needed
+        updateVisuals("connecting");
 
         if (websocket) {
             websocket.onopen = null;
@@ -324,8 +726,7 @@
         connectTimeout = setTimeout(() => {
             if (websocket.readyState === WebSocket.CONNECTING) {
                 console.warn("[WebSerial] Connection attempt timed out.");
-                // No terminalWrite here, let onClose handle "Connection Lost" if it wasn't already logged
-                websocket.close(); // This will trigger onClose
+                websocket.close();
             }
         }, 3000);
 
@@ -336,52 +737,64 @@
     }
 
     function initButton() {
-        document.getElementById("command-button").addEventListener("click", sendCommand);
+        commandButton.addEventListener("click", sendCommand);
     }
 
     function trapKeyPress() {
-        document.getElementById("command-text").addEventListener("keypress", (event) => {
-            if (event.code === "Enter") {
-                event.preventDefault();
-                document.getElementById("command-button").click();
-            }
+        commandInput.addEventListener("input", () => {
+            hideSuggestions();
         });
-        document.addEventListener("keydown", (event) => {
-            if (document.activeElement && document.activeElement.id === 'command-text') {
-                if (event.code === "ArrowUp") {
-                    commandHistoryIdx--;
-                    if (commandHistoryIdx < 0)
-                        commandHistoryIdx = commandHistory.length > 0 ? commandHistory.length - 1 : 0;
-                    if (commandHistoryIdx >= 0 && commandHistoryIdx < commandHistory.length)
-                        document.getElementById("command-text").value = commandHistory[commandHistoryIdx];
 
-                } else if (event.code === "ArrowDown") {
-                    commandHistoryIdx++;
-                    if (commandHistoryIdx >= commandHistory.length)
-                        commandHistoryIdx = 0;
-                    if (commandHistoryIdx >= 0 && commandHistoryIdx < commandHistory.length)
-                        document.getElementById("command-text").value = commandHistory[commandHistoryIdx];
+        commandInput.addEventListener("blur", () => {
+            hideSuggestions();
+        });
+
+        commandInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter") {
+                event.preventDefault();
+                hideSuggestions();
+                commandButton.click();
+            } else if (event.key === "Tab") {
+                event.preventDefault();
+                handleTabAutocomplete(event.shiftKey);
+            } else if (event.key === "Escape") {
+                hideSuggestions();
+            } else if (event.key === "ArrowUp") {
+                event.preventDefault();
+                hideSuggestions();
+                if (commandHistory.length === 0) return;
+                commandHistoryIdx--;
+                if (commandHistoryIdx < 0) {
+                    commandHistoryIdx = commandHistory.length - 1;
                 }
+                commandInput.value = commandHistory[commandHistoryIdx];
+            } else if (event.key === "ArrowDown") {
+                event.preventDefault();
+                hideSuggestions();
+                if (commandHistory.length === 0) return;
+                commandHistoryIdx++;
+                if (commandHistoryIdx >= commandHistory.length) {
+                    commandHistoryIdx = 0;
+                }
+                commandInput.value = commandHistory[commandHistoryIdx];
             }
         });
     }
 
-    function onOpen(event) {
+    function onOpen() {
         clearTimeout(connectTimeout);
         if (!isCurrentlyConnected) {
-            terminalWrite("[WebSerial] Connected.");
+            appendLine("[WebSerial] Connected.", "system");
             isCurrentlyConnected = true;
         }
-        updateVisuals('connected');
+        updateVisuals("connected");
+        loadCommandSuggestions();
     }
 
     function onError(e) {
         console.error("[WebSerial] WebSocket error:", e);
-        // The "Connection Lost" message will be handled by onClose if we were connected.
-        // Update visuals to disconnected state.
-        // isCurrentlyConnected will be set to false in onClose
         if (websocket.readyState !== WebSocket.CLOSED && websocket.readyState !== WebSocket.CLOSING) {
-             websocket.close(); // ensure onClose is triggered
+            websocket.close();
         }
     }
 
@@ -392,17 +805,16 @@
         pingTimeout = false;
 
         if (isCurrentlyConnected) {
-            terminalWrite("[WebSerial] Connection Lost. Attempting to reconnect...");
+            flushPendingLine();
+            appendLine("[WebSerial] Connection Lost. Attempting to reconnect...", "system");
             isCurrentlyConnected = false;
         }
-        // updateVisuals will be called by initWebSocket with 'connecting' status
-        // which will display the reconnection attempts.
 
         setTimeout(initWebSocket, 2000);
     }
 
     function onMessage(event) {
-        if (event.data === 'pong') {
+        if (event.data === "pong") {
             clearTimeout(pingTimeout);
             pingTimeout = false;
         } else {
@@ -410,44 +822,101 @@
         }
     }
 
-    function terminalWrite(raw) {
-        let message = raw.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    function appendLine(lineText, kind) {
+        let formatted = lineText;
         if (enableTimestamp) {
-            let now = new Date();
-            message = "[" + now.toLocaleTimeString() + "] " + message;
+            const now = new Date();
+            formatted = "[" + now.toLocaleTimeString() + "] " + formatted;
         }
-        if (!message.endsWith("\n")) {
-            message += "\n";
+
+        const isDebug = kind === "debug" || lineText.indexOf("[DEBUG:") === 0;
+        const targetPane = isDebug ? debugPane : mainPane;
+        const maxLines = isDebug ? MAX_DEBUG_LINES : MAX_MAIN_LINES;
+        const locked = isDebug ? enableDebugFlowLock : enableFlowLock;
+
+        const div = document.createElement("div");
+        div.className = isDebug
+            ? "log-line log-line-debug"
+            : (kind === "system" ? "log-line log-line-system" : "log-line");
+        div.textContent = formatted;
+        targetPane.appendChild(div);
+
+        while (targetPane.childNodes.length > maxLines) {
+            targetPane.removeChild(targetPane.firstChild);
         }
-        
-        // Format [DEBUG: lines
-        message = message.replace(/^(\[DEBUG:.*)$/gm, '<span style="font-size: 0.8em; color: #aaaaaa;">$1</span>');
-        
-        textArea.innerHTML += message;
-        if (!enableFlowLock) {
-            textArea.scrollTop = textArea.scrollHeight;
+
+        if (!locked) {
+            targetPane.scrollTop = targetPane.scrollHeight;
+        }
+    }
+
+    function flushPendingLine() {
+        if (flushPendingTimer) {
+            clearTimeout(flushPendingTimer);
+            flushPendingTimer = null;
+        }
+        if (pendingLine.length > 0) {
+            const leftover = pendingLine.replace(/\r$/, "");
+            pendingLine = "";
+            if (leftover.length > 0) {
+                appendLine(leftover);
+            }
+        }
+    }
+
+    function terminalWrite(raw) {
+        if (typeof raw !== "string" || raw.length === 0) return;
+
+        // Reassemble lines split across WebSocket chunk boundaries
+        pendingLine += raw.replace(/\r\n/g, "\n");
+        const parts = pendingLine.split("\n");
+        pendingLine = parts.pop();
+
+        for (let i = 0; i < parts.length; i++) {
+            const line = parts[i].replace(/\r$/, "");
+            appendLine(line);
+        }
+
+        if (flushPendingTimer) {
+            clearTimeout(flushPendingTimer);
+            flushPendingTimer = null;
+        }
+        if (pendingLine.length > 0) {
+            flushPendingTimer = setTimeout(flushPendingLine, 250);
         }
     }
 
     function terminalClean() {
-        textArea.innerHTML = "";
-        textArea.scrollTop = textArea.scrollHeight;
+        mainPane.innerHTML = "";
+        mainPane.scrollTop = mainPane.scrollHeight;
+    }
+
+    function debugClean() {
+        debugPane.innerHTML = "";
+        debugPane.scrollTop = debugPane.scrollHeight;
     }
 
     function sendCommand() {
-        let cmd = document.getElementById("command-text").value;
+        const cmd = commandInput.value;
         if (websocket && websocket.readyState === WebSocket.OPEN) {
-            console.log('Sending command: ', cmd);
+            console.log("Sending command: ", cmd);
             websocket.send(cmd);
-            commandHistory.push(cmd);
-            if (commandHistory.length > 20) {
-                commandHistory.splice(0, commandHistory.length - 20);
+            if (cmd.trim().length > 0) {
+                commandHistory.push(cmd);
+                if (commandHistory.length > 20) {
+                    commandHistory.splice(0, commandHistory.length - 20);
+                }
+                commandHistoryIdx = commandHistory.length;
+                try {
+                    localStorage.setItem("history", JSON.stringify(commandHistory));
+                } catch (err) {
+                    // ignore storage errors
+                }
             }
-            commandHistoryIdx = commandHistory.length;
-            document.getElementById("command-text").value = "";
-            localStorage.history = JSON.stringify(commandHistory);
+            commandInput.value = "";
+            hideSuggestions();
         } else {
-            terminalWrite("[WebSerial] Cannot send command: Not connected.");
+            appendLine("[WebSerial] Cannot send command: Not connected.", "system");
         }
     }
 
@@ -457,9 +926,8 @@
                 websocket.send("ping");
                 pingTimeout = setTimeout(() => {
                     console.warn("[WebSerial] Ping timeout.");
-                    // "Connection Lost" will be handled by onClose if we were connected.
                     if (websocket.readyState !== WebSocket.CLOSED && websocket.readyState !== WebSocket.CLOSING) {
-                        websocket.close(); // Trigger onClose
+                        websocket.close();
                     }
                 }, 3000);
             }
