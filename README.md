@@ -1,48 +1,52 @@
-# MycilaWebSerial
-
-[![Latest Release](https://img.shields.io/github/release/mathieucarbou/MycilaWebSerial.svg)](https://GitHub.com/mathieucarbou/MycilaWebSerial/releases/)
-[![PlatformIO Registry](https://badges.registry.platformio.org/packages/mathieucarbou/library/MycilaWebSerial.svg)](https://registry.platformio.org/libraries/mathieucarbou/MycilaWebSerial)
+# MycilaWebSerial (benda95280 fork)
 
 [![GPLv3 license](https://img.shields.io/badge/License-GPLv3-blue.svg)](https://www.gnu.org/licenses/gpl-3.0.txt)
-[![Contributor Covenant](https://img.shields.io/badge/Contributor%20Covenant-2.1-4baaaa.svg)](code_of_conduct.md)
-
-[![Build](https://github.com/mathieucarbou/MycilaWebSerial/actions/workflows/ci.yml/badge.svg)](https://github.com/mathieucarbou/MycilaWebSerial/actions/workflows/ci.yml)
-[![GitHub latest commit](https://badgen.net/github/last-commit/mathieucarbou/MycilaWebSerial)](https://GitHub.com/mathieucarbou/MycilaWebSerial/commit/)
-[![Gitpod Ready-to-Code](https://img.shields.io/badge/Gitpod-Ready--to--Code-blue?logo=gitpod)](https://gitpod.io/#https://github.com/mathieucarbou/MycilaWebSerial)
+[![GitHub latest commit](https://badgen.net/github/last-commit/benda95280/MycilaWebSerial)](https://github.com/benda95280/MycilaWebSerial/commit/)
 
 MycilaWebSerial is a Serial Monitor for ESP32 that can be accessed remotely via a web browser. Webpage is stored in program memory of the microcontroller.
 
-This library is based on the UI from [asjdf/WebSerialLite](https://github.com/asjdf/WebSerialLite) (and this part falls under GPL v3).
+This repository is a maintained fork of [mathieucarbou/MycilaWebSerial](https://github.com/mathieucarbou/MycilaWebSerial) (itself based on the UI from [asjdf/WebSerialLite](https://github.com/asjdf/WebSerialLite), under GPL v3), tailored for Tamaboushi / ESP32 debugging workflows.
 
-## Changes
+## Changes (vs upstream)
 
-- Simplified callbacks
-- Fixed UI
-- Fixed Web Socket auto reconnect
-- Fixed Web Socket client cleanup (See `WEBSERIAL_MAX_WS_CLIENTS`)
-- Command history (up/down arrow keys) saved in local storage
-- Support logo and fallback to title if not found.
-- Arduino 3 / ESP-IDF 5.1 Compatibility
-- Improved performance: can stream up to 20 lines per second is possible
+- **Split Logs / Debug console** with a draggable vertical divider (bounded DOM panes: `MAX_MAIN_LINES = 500`, `MAX_DEBUG_LINES = 600`)
+- **Connection status LED indicator** and disabled input styling when disconnected
+- **Typed command & argument autocomplete** (`Tab` / `Shift+Tab`) with live type/range hints via `<basePath>/commands`
+- **Client state API**: `onClientState(cb)` and `clientCount()`
+- **Optimized WebSocket gateway URL**: resolves `${basePath}ws` relative to the current portal path
+- **Batching / line buffering** optimizations for high-throughput logging (e.g. with an external `SerialForwarder`)
+- Simplified callbacks, fixed UI, WebSocket auto-reconnect, command history (`localStorage`), optional `/logo` fallback to title
+- Tested with **Arduino 3.3.x / ESP-IDF 5.5.x** (up to Arduino `3.3.13` / ESP-IDF `5.5.6`)
+
+> **WebSocket client limit note**: the macro name is `WSL_MAX_WS_CLIENTS` (defined in `src/MycilaWebSerial.h`). The automatic `_ws->cleanupClients(WSL_MAX_WS_CLIENTS)` call is currently commented out in `send()`.
 
 To add a logo, add a handler for `/logo` to serve your logo in the image format you want, gzipped or not.
 You can use the [ESP32 embedding mechanism](https://docs.platformio.org/en/latest/platforms/espressif32.html).
 
 ## Preview
 
-![Preview](https://s2.loli.net/2022/08/27/U9mnFjI7frNGltO.png)
+![Preview](docs/preview.png)
 
-[DemoVideo](https://www.bilibili.com/video/BV1Jt4y1E7kj)
+[DemoVideo (original WebSerialLite UI)](https://www.bilibili.com/video/BV1Jt4y1E7kj)
+
+## Performance & Footprint
+
+Measured on **ESP32 (80 MHz)** with `SerialForwarder` lazy 8 KB buffering (`WS_MAX_QUEUED_MESSAGES=16`, 1 active WebSocket client, 0 dropped bytes):
+
+- **2 KB burst**: `468.1 KB/s` write (`4 273 µs`), `240.7 ms` drain
+- **9 KB burst**: `55.7 KB/s` write (`161 559 µs`), `961.3 ms` sustained drain (**`~9.4 KB/s`**, i.e. ~150+ lines of 60 chars/s)
+- **Embedded portal size** (`src/MycilaWebSerialPage.h`): **`6 365 B` gzipped** (`~22.4 KB` minified / `~39.6 KB` raw HTML/CSS/JS)
 
 ## Features
 
 - Works on WebSockets
-- Realtime logging
-- Any number of Serial Monitors can be opened on the browser
-- Uses Async Webserver for better performance
-- Light weight (<3k)
-- Timestamp
+- Realtime logging with dedicated Debug split pane
+- Supports multiple simultaneous Serial Monitors (see `WSL_MAX_WS_CLIENTS`)
+- Uses Async WebServer for better performance
+- Compact gzipped web UI (`~6.4 KB` in Flash `PROGMEM`)
+- Optional per-line timestamp
 - Event driven
+- Typed `Tab` / `Shift+Tab` autocomplete with live argument hints
 
 ## Dependencies
 
