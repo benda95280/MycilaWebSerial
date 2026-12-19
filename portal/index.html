@@ -271,6 +271,17 @@
             color: #fff;
         }
 
+        .suggestion-hint {
+            font-family: monospace;
+            font-size: 0.82em;
+            padding: 0.15rem 0.5rem;
+            border-radius: 0.3rem;
+            border: 1px dashed #94a3b8;
+            background-color: #e2e8f0;
+            color: #334155;
+            user-select: none;
+        }
+
         #terminal {
             display: flex;
             flex: 0 0 auto;
@@ -429,9 +440,12 @@
     let commandHistory = [];
     let commandHistoryIdx = 0;
     let availableCommands = [];
+    let commandSchema = { cmds: {}, dyn: {} };
     let commandsLoaded = false;
     let activeMatches = [];
     let activeMatchIdx = -1;
+    let activePrefixStart = 0;
+    let activeAppendSpace = true;
 
     let reconnectionAttempts = 0;
     let isCurrentlyConnected = false;
@@ -601,13 +615,21 @@
         if (commandsLoaded) return;
         fetch(commandsUrl)
             .then((res) => (res.ok ? res.json() : []))
-            .then((list) => {
-                if (Array.isArray(list)) {
-                    availableCommands = list.filter((c) => typeof c === "string").sort();
+            .then((data) => {
+                if (Array.isArray(data)) {
+                    availableCommands = data.filter((c) => typeof c === "string").sort();
+                    commandSchema = { cmds: {}, dyn: {} };
                     commandsLoaded = true;
-                    if (isCurrentlyConnected && availableCommands.length > 0) {
-                        commandInput.placeholder = "Enter command (Tab to autocomplete)...";
-                    }
+                } else if (data && typeof data === "object" && data.cmds && typeof data.cmds === "object") {
+                    commandSchema = {
+                        cmds: data.cmds,
+                        dyn: data.dyn && typeof data.dyn === "object" ? data.dyn : {},
+                    };
+                    availableCommands = Object.keys(commandSchema.cmds).sort();
+                    commandsLoaded = true;
+                }
+                if (isCurrentlyConnected && availableCommands.length > 0) {
+                    commandInput.placeholder = "Enter command (Tab to autocomplete)...";
                 }
             })
             .catch(() => {
@@ -618,31 +640,138 @@
     function hideSuggestions() {
         activeMatches = [];
         activeMatchIdx = -1;
+        activePrefixStart = 0;
+        activeAppendSpace = true;
         suggestionsEl.style.display = "none";
         suggestionsEl.innerHTML = "";
     }
 
-    function renderSuggestions(matches, selectedIdx) {
+    function formatArgHint(spec) {
+        if (!spec) return "(no more arguments)";
+        const opt = spec.opt ? " (opt)" : "";
+        if (spec.t === "int") {
+            return `<${spec.n}: int [${spec.min}..${spec.max}]${opt}>`;
+        }
+        if (spec.t === "float") {
+            return `<${spec.n}: float [${spec.min}..${spec.max}]${opt}>`;
+        }
+        if (spec.t === "str") {
+            return `<${spec.n}: string${opt}>`;
+        }
+        return `<${spec.n}: ${spec.t}${opt}>`;
+    }
+
+    function renderHintPill(text) {
+        activeMatches = [];
+        activeMatchIdx = -1;
         suggestionsEl.innerHTML = "";
-        if (!matches || matches.length === 0) {
+        const pill = document.createElement("span");
+        pill.className = "suggestion-hint";
+        pill.textContent = text;
+        suggestionsEl.appendChild(pill);
+        suggestionsEl.style.display = "flex";
+    }
+
+    function applyTokenValue(value, appendSpace) {
+        const cur = commandInput.value;
+        const head = cur.slice(0, activePrefixStart);
+        commandInput.value = head + value + (appendSpace ? " " : "");
+    }
+
+    function renderSuggestions(matches, selectedIdx, hintText) {
+        suggestionsEl.innerHTML = "";
+        if ((!matches || matches.length === 0) && !hintText) {
             suggestionsEl.style.display = "none";
             return;
         }
         const frag = document.createDocumentFragment();
-        for (let i = 0; i < matches.length; i++) {
+        if (hintText) {
+            const hint = document.createElement("span");
+            hint.className = "suggestion-hint";
+            hint.textContent = hintText;
+            frag.appendChild(hint);
+        }
+        for (let i = 0; i < (matches ? matches.length : 0); i++) {
             const pill = document.createElement("span");
             pill.className = i === selectedIdx ? "suggestion-item selected" : "suggestion-item";
             pill.textContent = matches[i];
             pill.addEventListener("mousedown", (e) => {
                 e.preventDefault();
-                commandInput.value = matches[i] + " ";
+                applyTokenValue(matches[i], activeAppendSpace);
                 hideSuggestions();
+                if (activeAppendSpace) {
+                    showContextHint();
+                }
                 commandInput.focus();
             });
             frag.appendChild(pill);
         }
         suggestionsEl.appendChild(frag);
         suggestionsEl.style.display = "flex";
+    }
+
+    function parseInputContext(value) {
+        const leadLen = value.length - value.trimStart().length;
+        const stripped = value.slice(leadLen);
+        const firstSpace = stripped.indexOf(" ");
+        if (firstSpace === -1) {
+            return { isArg: false, prefix: stripped, prefixStart: leadLen };
+        }
+        const cmd = stripped.slice(0, firstSpace).toLowerCase();
+        const rest = stripped.slice(firstSpace);
+        let argIndex = 0;
+        let curStart = firstSpace;
+        let inTok = false;
+        for (let i = 0; i < rest.length; i++) {
+            if (rest[i] !== " ") {
+                if (!inTok) {
+                    curStart = firstSpace + i;
+                    inTok = true;
+                }
+            } else if (inTok) {
+                argIndex++;
+                inTok = false;
+            }
+        }
+        const prefix = inTok ? stripped.slice(curStart) : "";
+        const prefixStart = leadLen + (inTok ? curStart : stripped.length);
+        return { isArg: true, cmd, argIndex, prefix, prefixStart };
+    }
+
+    function getArgChoices(spec) {
+        if (!spec) return null;
+        if (spec.t === "enum" && Array.isArray(spec.v)) return spec.v;
+        if (spec.t === "dyn" && spec.src && Array.isArray(commandSchema.dyn[spec.src])) {
+            return commandSchema.dyn[spec.src];
+        }
+        return null;
+    }
+
+    function showContextHint() {
+        const ctx = parseInputContext(commandInput.value);
+        if (!ctx.isArg) return;
+        const specs = commandSchema.cmds[ctx.cmd];
+        if (!Array.isArray(specs)) {
+            hideSuggestions();
+            return;
+        }
+        if (ctx.argIndex >= specs.length) {
+            renderHintPill("(no more arguments)");
+            return;
+        }
+        const spec = specs[ctx.argIndex];
+        const choices = getArgChoices(spec);
+        if (!choices) {
+            renderHintPill(formatArgHint(spec));
+            return;
+        }
+        const needle = ctx.prefix.toLowerCase();
+        const matches = choices.filter((v) => v.toLowerCase().indexOf(needle) === 0);
+        activePrefixStart = ctx.prefixStart;
+        activeAppendSpace = ctx.argIndex + 1 < specs.length;
+        activeMatches = matches;
+        activeMatchIdx = -1;
+        renderSuggestions(matches, -1, formatArgHint(spec));
     }
 
     function longestCommonPrefix(list) {
@@ -665,40 +794,92 @@
             activeMatchIdx = reverse
                 ? (activeMatchIdx - 1 + activeMatches.length) % activeMatches.length
                 : (activeMatchIdx + 1) % activeMatches.length;
-            commandInput.value = activeMatches[activeMatchIdx];
-            renderSuggestions(activeMatches, activeMatchIdx);
+            applyTokenValue(activeMatches[activeMatchIdx], false);
+            const ctx = parseInputContext(commandInput.value);
+            const specs = ctx.isArg ? commandSchema.cmds[ctx.cmd] : null;
+            const hint = specs && specs[ctx.argIndex] ? formatArgHint(specs[ctx.argIndex]) : "";
+            renderSuggestions(activeMatches, activeMatchIdx, hint);
             return;
         }
 
-        const raw = commandInput.value.trimStart();
-        // Autocomplete applies to the command token (before first space)
-        if (raw.indexOf(" ") !== -1) {
+        const ctx = parseInputContext(commandInput.value);
+        activePrefixStart = ctx.prefixStart;
+
+        if (!ctx.isArg) {
+            const needle = ctx.prefix.toLowerCase();
+            const matches = availableCommands.filter((cmd) => cmd.toLowerCase().indexOf(needle) === 0);
+            if (matches.length === 0) {
+                hideSuggestions();
+                return;
+            }
+            const exactSpecs = matches.length === 1 ? commandSchema.cmds[matches[0]] : null;
+            activeAppendSpace = !Array.isArray(exactSpecs) || exactSpecs.length > 0;
+            if (matches.length === 1) {
+                applyTokenValue(matches[0], activeAppendSpace);
+                if (activeAppendSpace) {
+                    showContextHint();
+                } else {
+                    hideSuggestions();
+                }
+                return;
+            }
+            const lcp = longestCommonPrefix(matches);
+            if (lcp.length > ctx.prefix.length) {
+                applyTokenValue(lcp, false);
+                activeMatches = matches;
+                activeMatchIdx = -1;
+                renderSuggestions(matches, -1);
+            } else {
+                activeMatches = matches;
+                activeMatchIdx = reverse ? matches.length - 1 : 0;
+                applyTokenValue(activeMatches[activeMatchIdx], false);
+                renderSuggestions(matches, activeMatchIdx);
+            }
+            return;
+        }
+
+        const specs = commandSchema.cmds[ctx.cmd];
+        if (!Array.isArray(specs)) {
             hideSuggestions();
             return;
         }
-        const needle = raw.toLowerCase();
-        const matches = availableCommands.filter((cmd) => cmd.toLowerCase().indexOf(needle) === 0);
+        if (ctx.argIndex >= specs.length) {
+            renderHintPill("(no more arguments)");
+            return;
+        }
+        const spec = specs[ctx.argIndex];
+        const choices = getArgChoices(spec);
+        if (!choices) {
+            renderHintPill(formatArgHint(spec));
+            return;
+        }
+        const needle = ctx.prefix.toLowerCase();
+        const matches = choices.filter((v) => v.toLowerCase().indexOf(needle) === 0);
+        activeAppendSpace = ctx.argIndex + 1 < specs.length;
         if (matches.length === 0) {
-            hideSuggestions();
+            renderHintPill(`(no match) ${formatArgHint(spec)}`);
             return;
         }
         if (matches.length === 1) {
-            commandInput.value = matches[0] + " ";
-            hideSuggestions();
+            applyTokenValue(matches[0], activeAppendSpace);
+            if (activeAppendSpace) {
+                showContextHint();
+            } else {
+                hideSuggestions();
+            }
             return;
         }
-
         const lcp = longestCommonPrefix(matches);
-        if (lcp.length > raw.length) {
-            commandInput.value = lcp;
+        if (lcp.length > ctx.prefix.length) {
+            applyTokenValue(lcp, false);
             activeMatches = matches;
             activeMatchIdx = -1;
-            renderSuggestions(matches, -1);
+            renderSuggestions(matches, -1, formatArgHint(spec));
         } else {
             activeMatches = matches;
             activeMatchIdx = reverse ? matches.length - 1 : 0;
-            commandInput.value = matches[activeMatchIdx];
-            renderSuggestions(matches, activeMatchIdx);
+            applyTokenValue(activeMatches[activeMatchIdx], false);
+            renderSuggestions(matches, activeMatchIdx, formatArgHint(spec));
         }
     }
 
@@ -742,7 +923,11 @@
 
     function trapKeyPress() {
         commandInput.addEventListener("input", () => {
-            hideSuggestions();
+            if (parseInputContext(commandInput.value).isArg) {
+                showContextHint();
+            } else {
+                hideSuggestions();
+            }
         });
 
         commandInput.addEventListener("blur", () => {

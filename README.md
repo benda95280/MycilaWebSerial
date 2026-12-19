@@ -96,3 +96,43 @@ This allows you to initialize it only when needed in order to save memory space:
     }
   }
 ```
+
+## Command Autocomplete & Argument Hints (Tab / Shift+Tab)
+
+The portal fetches `<basePath>/commands` (e.g. `/webserial/commands`) once when connecting and supports two response formats:
+
+1. **Legacy command list (`Array`)** — command-name completion only:
+   ```json
+   ["help", "get_stats", "set_scene"]
+   ```
+2. **Typed schema (`Object`)** — command + argument completion and live range/type hints:
+   ```json
+   {
+     "cmds": {
+       "help": [],
+       "set_fatigue": [{ "n": "value", "t": "int", "min": 0, "max": 100 }],
+       "set_wind":    [{ "n": "factor", "t": "float", "min": -2, "max": 2 }],
+       "set_weather": [
+         { "n": "type", "t": "enum", "v": ["none", "sunny", "cloudy", "rainy", "storm"] },
+         { "n": "mins", "t": "int", "opt": 1, "min": 1, "max": 1440 }
+       ],
+       "set_scene":   [{ "n": "scene", "t": "dyn", "src": "scenes" }]
+     },
+     "dyn": {
+       "scenes": ["BOOT", "MAIN", "STATS"]
+     }
+   }
+   ```
+
+### Supported argument types (`t`)
+- `int` / `float`: displays a live hint pill above the input (`<name: int [min..max] (opt)>` / `<name: float [min..max]>`).
+- `str`: displays `<name: string (opt)>`.
+- `enum`: filters inline choices (`v`), completes the longest common prefix, and cycles matches with `Tab` / `Shift+Tab` (or click).
+- `dyn`: same as `enum`, referencing a shared list under `dyn[src]` (e.g. registered scenes or debug flags).
+- `opt: 1`: marks an argument as optional.
+
+### Rebuilding the embedded page
+After editing `portal/index.html`, regenerate `src/MycilaWebSerialPage.h`:
+```bash
+cd portal && npm run build
+```
